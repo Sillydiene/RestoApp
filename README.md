@@ -1,10 +1,10 @@
-# RestoApp 🍽️
+# RestoApp 
 
 RestoApp est une application Android que j'ai développée dans le cadre de mon projet. L'idée est simple : aider les utilisateurs à trouver des restaurants autour d'une ville ou d'une adresse, consulter quelques informations utiles et garder leurs restaurants préférés dans une liste.
 
 J'ai réalisé ce projet avec **Kotlin** et **Jetpack Compose** pour travailler l'interface Android, **Supabase** pour la gestion des comptes et des favoris, ainsi que **Google Places API** pour récupérer les informations sur les restaurants.
 
-## 📱 Aperçu de l'application
+##  Aperçu de l'application
 
 ### Création de compte et connexion
 
