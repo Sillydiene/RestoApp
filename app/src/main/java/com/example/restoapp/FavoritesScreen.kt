@@ -1,6 +1,8 @@
+
 package com.example.restoapp
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,19 +15,33 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
 fun FavoritesScreen(onBack: () -> Unit) {
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     val orange = Color(0xFFFF783E)
     val background = Color(0xFFFFF7F2)
 
-    val scope = rememberCoroutineScope()
+    val repository = remember {
+        RestaurantRepository(context)
+    }
 
     var favorites by remember {
         mutableStateOf<List<Favorite>>(emptyList())
+    }
+
+    var restaurantDetails by remember {
+        mutableStateOf<Map<String, Restaurant>>(emptyMap())
+    }
+
+    var selectedFavorite by remember {
+        mutableStateOf<Favorite?>(null)
     }
 
     var isLoading by remember {
@@ -44,12 +60,36 @@ fun FavoritesScreen(onBack: () -> Unit) {
         mutableStateOf("")
     }
 
-    // Récupérer les favoris depuis Supabase
+    // Charger les favoris et leurs informations
     LaunchedEffect(Unit) {
 
         try {
 
             favorites = FavoritesRepository.getFavorites()
+
+            val details = mutableMapOf<String, Restaurant>()
+
+            favorites.forEach { favorite ->
+
+                try {
+
+                    val restaurant = repository.getRestaurantById(
+                        favorite.placeId
+                    )
+
+                    if (restaurant != null) {
+                        details[favorite.placeId] = restaurant
+                    }
+
+                } catch (e: CancellationException) {
+                    throw e
+
+                } catch (e: Exception) {
+                    // Continuer même si un restaurant est indisponible.
+                }
+            }
+
+            restaurantDetails = details
 
         } catch (e: CancellationException) {
 
@@ -66,6 +106,46 @@ fun FavoritesScreen(onBack: () -> Unit) {
         }
     }
 
+    // Supprimer un favori
+    fun deleteFavorite(favorite: Favorite) {
+
+        scope.launch {
+
+            isDeleting = true
+            message = ""
+
+            try {
+
+                FavoritesRepository.removeFavorite(
+                    favorite.placeId
+                )
+
+                favorites = favorites.filter {
+                    it.placeId != favorite.placeId
+                }
+
+                restaurantDetails =
+                    restaurantDetails - favorite.placeId
+
+                selectedFavorite = null
+
+                message = "Restaurant supprimé des favoris."
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                message = "Erreur de suppression."
+
+            } finally {
+
+                isDeleting = false
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -75,48 +155,174 @@ fun FavoritesScreen(onBack: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
-        Spacer(modifier = Modifier.height(30.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Text(
             text = "♥",
             color = orange,
-            fontSize = 60.sp
+            fontSize = 55.sp
         )
 
         Text(
-            text = "Mes favoris",
-            fontSize = 30.sp,
+            text = if (selectedFavorite == null)
+                "Mes favoris"
+            else
+                "Détails du restaurant",
+            fontSize = 27.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF292421)
         )
 
         Text(
-            text = "Retrouvez vos restaurants préférés",
+            text = if (selectedFavorite == null)
+                "Retrouvez vos restaurants préférés"
+            else
+                "Informations du restaurant",
             color = Color.Gray,
             fontSize = 14.sp
         )
 
         Spacer(modifier = Modifier.height(25.dp))
 
-        // Chargement des données
+        // Chargement
         if (isLoading) {
 
             CircularProgressIndicator(color = orange)
 
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text("Chargement de vos restaurants...")
+
         } else if (loadError) {
 
             Text(
-                text = "Liste des favoris indisponible.",
+                text = message,
                 color = Color.Red
             )
 
-        } else if (favorites.isEmpty()) {
+        } else if (selectedFavorite != null) {
 
-            // Affichage lorsque la liste est vide
+            // ==================================
+            // FICHE DÉTAILLÉE DU FAVORI
+            // ==================================
+
+            val favorite = selectedFavorite!!
+            val restaurant = restaurantDetails[favorite.placeId]
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.White
+                ),
+                elevation = CardDefaults.cardElevation(4.dp)
+            ) {
 
+                Column(
+                    modifier = Modifier.padding(20.dp)
+                ) {
+
+                    Text(
+                        text = restaurant?.name
+                            ?: "Restaurant indisponible",
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF292421)
+                    )
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    if (restaurant != null) {
+
+                        Text(
+                            text = "Adresse",
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            text = restaurant.address,
+                            color = Color.Gray
+                        )
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        Text(
+                            text = "Note moyenne",
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            text = "${restaurant.rating ?: "Non disponible"} ★"
+                        )
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        Text(
+                            text = "Nombre d'avis",
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            text = "${restaurant.userRatingsTotal ?: 0} avis"
+                        )
+
+                    } else {
+
+                        Text(
+                            text = "Les informations de ce restaurant ne sont pas disponibles actuellement.",
+                            color = Color.Gray
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(22.dp))
+
+                    // Supprimer le favori
+                    OutlinedButton(
+                        onClick = {
+                            deleteFavorite(favorite)
+                        },
+                        enabled = !isDeleting,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(13.dp)
+                    ) {
+
+                        Text(
+                            text = if (isDeleting)
+                                "Suppression..."
+                            else
+                                "♥ Supprimer des favoris",
+                            color = Color.Red
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(15.dp))
+
+            // Retour à la liste
+            TextButton(
+                onClick = {
+                    selectedFavorite = null
+                    message = ""
+                }
+            ) {
+
+                Text(
+                    text = "← Retour aux favoris",
+                    color = orange,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+        } else if (favorites.isEmpty()) {
+
+            // ==================================
+            // AUCUN FAVORI
+            // ==================================
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = Color.White
                 )
@@ -127,8 +333,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
                         .fillMaxWidth()
                         .padding(30.dp),
 
-                    horizontalAlignment =
-                        Alignment.CenterHorizontally
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
 
                     Text(
@@ -143,9 +348,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
                         fontWeight = FontWeight.Bold
                     )
 
-                    Spacer(
-                        modifier = Modifier.height(10.dp)
-                    )
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
                         text = "Vos restaurants favoris apparaîtront ici.",
@@ -156,27 +359,35 @@ fun FavoritesScreen(onBack: () -> Unit) {
 
         } else {
 
-            // Afficher les restaurants favoris
+            // ==================================
+            // LISTE DES FAVORIS
+            // ==================================
+
             LazyColumn(
                 modifier = Modifier.weight(1f),
-
-                verticalArrangement =
-                    Arrangement.spacedBy(15.dp)
+                verticalArrangement = Arrangement.spacedBy(15.dp)
             ) {
 
-                items(favorites) { favorite ->
+                items(
+                    items = favorites,
+                    key = { it.placeId }
+                ) { favorite ->
+
+                    val restaurant =
+                        restaurantDetails[favorite.placeId]
 
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
-
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedFavorite = favorite
+                                message = ""
+                            },
                         shape = RoundedCornerShape(20.dp),
-
                         colors = CardDefaults.cardColors(
                             containerColor = Color.White
                         ),
-
-                        elevation =
-                            CardDefaults.cardElevation(4.dp)
+                        elevation = CardDefaults.cardElevation(4.dp)
                     ) {
 
                         Column(
@@ -184,110 +395,72 @@ fun FavoritesScreen(onBack: () -> Unit) {
                         ) {
 
                             Text(
-                                text = "Restaurant favori",
+                                text = restaurant?.name
+                                    ?: "Restaurant indisponible",
                                 fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF292421)
                             )
 
-                            Spacer(
-                                modifier = Modifier.height(10.dp)
-                            )
+                            Spacer(modifier = Modifier.height(8.dp))
 
-                            // Identifiant Google Places
-                            Text(
-                                text = "Identifiant : ${favorite.placeId}",
-                                color = Color.Gray,
-                                fontSize = 13.sp
-                            )
-
-                            Spacer(
-                                modifier = Modifier.height(15.dp)
-                            )
-
-                            // Supprimer un restaurant des favoris
-                            OutlinedButton(
-
-                                enabled = !isDeleting,
-
-                                onClick = {
-
-                                    isDeleting = true
-                                    message = ""
-
-                                    scope.launch {
-
-                                        try {
-
-                                            FavoritesRepository
-                                                .removeFavorite(
-                                                    favorite.placeId
-                                                )
-
-                                            // Actualiser la liste
-                                            favorites =
-                                                FavoritesRepository
-                                                    .getFavorites()
-
-                                            message =
-                                                "Favori supprimé avec succès !"
-
-                                        } catch (e: CancellationException) {
-
-                                            throw e
-
-                                        } catch (e: Exception) {
-
-                                            message =
-                                                "Erreur de suppression."
-
-                                        } finally {
-
-                                            isDeleting = false
-                                        }
-                                    }
-                                },
-
-                                modifier = Modifier.fillMaxWidth(),
-
-                                shape = RoundedCornerShape(13.dp)
-
-                            ) {
+                            if (restaurant != null) {
 
                                 Text(
-                                    text = "Supprimer des favoris",
-                                    color = Color.Red
+                                    text = restaurant.address,
+                                    color = Color.Gray,
+                                    fontSize = 13.sp
+                                )
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = "Note : ${restaurant.rating ?: "Non disponible"} ★"
+                                )
+
+                                Text(
+                                    text = "Avis : ${restaurant.userRatingsTotal ?: 0}"
                                 )
                             }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Text(
+                                text = "Voir les détails →",
+                                color = orange,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Afficher les messages
-        if (message.isNotEmpty()) {
+        // Message de confirmation
+        if (message.isNotEmpty() && !loadError) {
 
-            Spacer(
-                modifier = Modifier.height(15.dp)
-            )
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = message,
-                color = Color(0xFF292421)
+                color = Color(0xFF292421),
+                fontSize = 13.sp
             )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(15.dp))
 
-        // Retour à la page d'accueil
+        // Retour à l'accueil
         TextButton(
             onClick = onBack,
             enabled = !isDeleting
         ) {
 
             Text(
-                text = "Retour à l'accueil",
-                color = orange
+                text = "← Retour à l'accueil",
+                color = orange,
+                fontWeight = FontWeight.Bold
             )
         }
     }

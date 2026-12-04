@@ -3,6 +3,9 @@
 
     <!-- Autorisation d'accès à Internet -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Accès à la localisation de l'utilisateur -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <application
         android:allowBackup="true"

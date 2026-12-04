@@ -1,3 +1,4 @@
+
 package com.example.restoapp
 
 import android.os.Bundle
@@ -28,6 +29,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Initialisation de Google Places
+        PlacesClient.initialize(this)
 
         setContent {
 
@@ -75,7 +79,6 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(background),
-
                             contentAlignment = Alignment.Center
                         ) {
 
@@ -86,7 +89,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     // ==============================
-                    // INSCRIPTION - PARTIE SILLY
+                    // INSCRIPTION
                     // ==============================
 
                     "signup" -> {
@@ -223,6 +226,7 @@ class MainActivity : ComponentActivity() {
 
                             verticalArrangement =
                                 Arrangement.Center
+
                         ) {
 
                             // Logo RestoApp
@@ -236,6 +240,7 @@ class MainActivity : ComponentActivity() {
                                     ),
 
                                 contentAlignment = Alignment.Center
+
                             ) {
 
                                 Text(
@@ -286,6 +291,7 @@ class MainActivity : ComponentActivity() {
                                 elevation = CardDefaults.cardElevation(
                                     defaultElevation = 4.dp
                                 )
+
                             ) {
 
                                 Column(
@@ -309,7 +315,6 @@ class MainActivity : ComponentActivity() {
                                     Button(
 
                                         onClick = {
-
                                             currentScreen = "profile"
                                         },
 
@@ -345,7 +350,6 @@ class MainActivity : ComponentActivity() {
                                     OutlinedButton(
 
                                         onClick = {
-
                                             currentScreen = "favorites"
                                         },
 
@@ -363,6 +367,42 @@ class MainActivity : ComponentActivity() {
                                             text = "Mes favoris",
                                             color = orange,
                                             fontSize = 16.sp
+                                        )
+                                    }
+
+                                    Spacer(
+                                        modifier = Modifier.height(15.dp)
+                                    )
+
+                                    // ==============================
+                                    // BOUTON RECHERCHER DES RESTAURANTS
+                                    // ==============================
+
+                                    Button(
+
+                                        onClick = {
+                                            currentScreen = "search"
+                                        },
+
+                                        enabled = !isLoading,
+
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(53.dp),
+
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = orange
+                                        ),
+
+                                        shape = RoundedCornerShape(13.dp)
+
+                                    ) {
+
+                                        Text(
+                                            text = "Rechercher des restaurants",
+                                            color = Color.White,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold
                                         )
                                     }
 
@@ -448,7 +488,6 @@ class MainActivity : ComponentActivity() {
                         ProfileScreen(
 
                             onBack = {
-
                                 currentScreen = "home"
                             }
                         )
@@ -463,7 +502,20 @@ class MainActivity : ComponentActivity() {
                         FavoritesScreen(
 
                             onBack = {
+                                currentScreen = "home"
+                            }
+                        )
+                    }
 
+                    // ==============================
+                    // RECHERCHE DE RESTAURANTS
+                    // ==============================
+
+                    "search" -> {
+
+                        RestaurantSearchScreen(
+
+                            onBack = {
                                 currentScreen = "home"
                             }
                         )
