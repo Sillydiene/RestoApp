@@ -44,7 +44,7 @@ Les restaurants enregistrés sont accessibles dans la section **Mes favoris**. L
   <img src="docs/screenshots/RestoAppimg8.png" width="250" alt="Détails d'un restaurant" />
 </p>
 
-## ✨ Fonctionnalités principales
+##  Fonctionnalités principales
 
 - Création de compte et connexion.
 - Déconnexion de l'utilisateur.
@@ -55,7 +55,7 @@ Les restaurants enregistrés sont accessibles dans la section **Mes favoris**. L
 - Consultation des détails d'un restaurant.
 - Sauvegarde des favoris dans Supabase pour les retrouver après une nouvelle connexion.
 
-## 🛠️ Technologies utilisées
+##  Technologies utilisées
 
 | Technologie | Utilisation |
 |---|---|
@@ -67,7 +67,7 @@ Les restaurants enregistrés sont accessibles dans la section **Mes favoris**. L
 | Gradle | Gestion de la compilation et des dépendances |
 | Git / GitHub | Gestion des versions et hébergement du projet |
 
-## ⚙️ Installation du projet
+##  Installation du projet
 
 ### 1. Récupérer le projet
 
@@ -83,15 +83,11 @@ Pour utiliser la recherche de restaurants, il faut disposer d'une clé API Googl
 
 La clé est utilisée par le projet avec `BuildConfig.MAPS_API_KEY`. Ajoutez-la dans le fichier local `local.properties` à la racine du projet, selon la configuration Gradle du projet.
 
-Exemple de propriété :
 
-```properties
-MAPS_API_KEY=VOTRE_CLE_API
-```
 
 Il faut également vérifier les restrictions de la clé dans Google Cloud. Pour une application Android, la clé devrait être limitée au nom de package de l'application et à l'empreinte SHA-1 de signature appropriée.
 
-**Important :** ne publiez jamais votre vraie clé API dans GitHub.
+**Important :** ne publiez jamais clé API dans GitHub.
 
 ### 3. Configurer Supabase
 
@@ -108,7 +104,7 @@ Les politiques de sécurité RLS doivent permettre à chaque utilisateur connect
 
 Connectez un téléphone Android ou démarrez un émulateur depuis Android Studio, puis lancez l'application avec **Run**.
 
-## 🗂️ Organisation du projet
+##  Organisation du projet
 
 Les principales parties du code se trouvent dans le dossier :
 
@@ -129,11 +125,11 @@ app/
 
 Cette structure présente les principaux fichiers liés à la navigation, à la recherche de restaurants et aux favoris. D'autres fichiers du projet gèrent notamment l'authentification, le profil et les écrans associés.
 
-## 🔐 Sécurité
+##  Sécurité
 
 Les clés et les informations privées de configuration ne doivent pas être envoyées sur GitHub. Le fichier `local.properties` doit rester local et être ignoré par Git. Il faut aussi garder les règles RLS activées dans Supabase afin de protéger les données de chaque compte.
 
-## 🎓 À propos du projet
+##  À propos du projet
 
 Ce projet m'a permis de mettre en pratique le développement Android avec Kotlin et Jetpack Compose, la navigation entre plusieurs écrans, l'intégration de services externes et la connexion à une base de données distante.
 
